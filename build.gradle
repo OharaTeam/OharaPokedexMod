@@ -28,6 +28,10 @@ sourceSets.main.resources {
 
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+    }
 }
 
 base {
@@ -133,6 +137,15 @@ dependencies {
 
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")
+
+    // Cobblemon dependency from Modrinth (Version 1.7.3 for NeoForge 1.21.1)
+    implementation "maven.modrinth:cobblemon:S1TrAn8c"
+    
+    // Dependência necessária para o Cobblemon (Kotlin para NeoForge)
+    implementation "maven.modrinth:kotlin-for-forge:uhJhCT7X"
+
+    // Architectury API (geralmente exigido pelo Cobblemon)
+    implementation "maven.modrinth:architectury-api:1IiqEQGl"
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
