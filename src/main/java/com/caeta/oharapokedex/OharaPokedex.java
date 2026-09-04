@@ -1,5 +1,7 @@
 package com.caeta.oharapokedex;
 
+import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
+import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -29,6 +31,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import com.cobblemon.mod.common.api.events.CobblemonEvents;
+import com.cobblemon.mod.common.api.Priority;
 
 // The value here should match an entry in the META-INF/neoforge.mods.toml file
 @Mod(OharaPokedex.MODID)
@@ -85,6 +89,49 @@ public class OharaPokedex {
 
         // Register our mod's ModConfigSpec so that FML can create and load the config file for us
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
+        // Funções do mod.
+        CobblemonEvents.POKEMON_CAPTURED.subscribe(Priority.NORMAL, (event) -> {
+            String playerName = event.getPlayer().getName().getString().toUpperCase();
+            String pokemonName = event.getPokemon().getSpecies().getName();
+            Integer pokemonLevel = event.getPokemon().getLevel();
+            String pokebolaFull = event.getPokemon().getCaughtBall().item().toString();
+            String pokebola = pokebolaFull.split(":")[1];
+            String raridade = getRaridade(event);
+
+            LOGGER.info("O jogador {} capturou um {} {} level {}! com a pokebola {}", playerName, pokemonName, raridade, pokemonLevel, pokebola);
+            // Criar um payload
+            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
+            payload.addProperty("jogador", playerName);
+            payload.addProperty("pokemon", pokemonName);
+            payload.addProperty("level", pokemonLevel);
+            payload.addProperty("pokebola", pokebola);
+            payload.addProperty("raridade", raridade);
+            String jsonBody = payload.toString();
+            LOGGER.info("Body da requisição: {}", jsonBody);
+        });
+    }
+
+    private static @NotNull String getRaridade(PokemonCapturedEvent event) {
+        boolean isShiny = event.getPokemon().getShiny();
+        boolean isLegendary = event.getPokemon().isLegendary();
+        boolean isMythical = event.getPokemon().isMythical();
+        String raridade = "";
+
+        if (isShiny) {
+            raridade += "Shiny";
+        }
+        if (isLegendary) {
+            raridade += "Lendário";
+        }
+        if (isMythical) {
+            raridade += "Mítico";
+        }
+
+        if (raridade.isEmpty()) {
+            return "selvagem";
+        }
+        return raridade.trim();
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
