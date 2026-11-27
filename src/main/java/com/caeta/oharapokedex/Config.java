@@ -1,36 +1,54 @@
 package com.caeta.oharapokedex;
 
-import java.util.List;
-
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-// An example config class. This is not required, but it's a good idea to have one to keep your config organized.
-// Demonstrates how to use Neo's config APIs
 public class Config {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
-    public static final ModConfigSpec.BooleanValue LOG_DIRT_BLOCK = BUILDER
-            .comment("Whether to log the dirt block on common setup")
-            .define("logDirtBlock", true);
-
-    public static final ModConfigSpec.IntValue MAGIC_NUMBER = BUILDER
-            .comment("A magic number")
-            .defineInRange("magicNumber", 42, 0, Integer.MAX_VALUE);
-
-    public static final ModConfigSpec.ConfigValue<String> MAGIC_NUMBER_INTRODUCTION = BUILDER
-            .comment("What you want the introduction message to be for the magic number")
-            .define("magicNumberIntroduction", "The magic number is... ");
-
-    // a list of strings that are treated as resource locations for items
-    public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_STRINGS = BUILDER
-            .comment("A list of items to log on common setup.")
-            .defineListAllowEmpty("items", List.of("minecraft:iron_ingot"), () -> "", Config::validateItemName);
-
-    static final ModConfigSpec SPEC = BUILDER.build();
-
-    private static boolean validateItemName(final Object obj) {
-        return obj instanceof String itemName && BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(itemName));
+    static {
+        BUILDER.push("rabbitmq");
     }
+
+    public static final ModConfigSpec.BooleanValue RABBITMQ_ENABLED = BUILDER
+            .comment("Habilita ou desabilita a integracao com o RabbitMQ")
+            .define("enabled", true);
+
+    public static final ModConfigSpec.ConfigValue<String> RABBITMQ_HOST = BUILDER
+            .comment("Host do servidor RabbitMQ")
+            .define("host", "localhost");
+
+    public static final ModConfigSpec.IntValue RABBITMQ_PORT = BUILDER
+            .comment("Porta AMQP do servidor RabbitMQ")
+            .defineInRange("port", 5672, 1, 65535);
+
+    public static final ModConfigSpec.ConfigValue<String> RABBITMQ_USERNAME = BUILDER
+            .comment("Usuario de autenticacao do RabbitMQ")
+            .define("username", "guest");
+
+    public static final ModConfigSpec.ConfigValue<String> RABBITMQ_PASSWORD = BUILDER
+            .comment("Senha de autenticacao do RabbitMQ")
+            .define("password", "guest");
+
+    public static final ModConfigSpec.ConfigValue<String> RABBITMQ_VIRTUAL_HOST = BUILDER
+            .comment("Virtual host do RabbitMQ")
+            .define("virtualHost", "/");
+
+    public static final ModConfigSpec.ConfigValue<String> RABBITMQ_EXCHANGE = BUILDER
+            .comment("Nome da exchange (tipo topic) para publicacao dos eventos")
+            .define("exchangeName", "ohara.events");
+
+    static {
+        BUILDER.pop();
+        BUILDER.push("server");
+    }
+
+    public static final ModConfigSpec.ConfigValue<String> SERVER_ID = BUILDER
+            .comment("Identificador unico deste servidor Minecraft nos eventos publicados")
+            .define("serverId", "ohara-main");
+
+    static {
+        BUILDER.pop();
+    }
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
 }
