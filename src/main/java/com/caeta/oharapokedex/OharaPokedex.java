@@ -1,5 +1,7 @@
 package com.caeta.oharapokedex;
 
+import com.caeta.oharapokedex.block.ModBlocks;
+import com.caeta.oharapokedex.item.ModItems;
 import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -7,17 +9,8 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.food.FoodProperties;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
@@ -27,10 +20,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.Priority;
 
@@ -41,30 +30,6 @@ public class OharaPokedex {
     public static final String MODID = "oharapokedex";
     // Directly reference a slf4j logger
     public static final Logger LOGGER = LogUtils.getLogger();
-    // Create a Deferred Register to hold Blocks which will all be registered under the "oharapokedex" namespace
-    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
-    // Create a Deferred Register to hold Items which will all be registered under the "oharapokedex" namespace
-    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
-    // Create a Deferred Register to hold CreativeModeTabs which will all be registered under the "oharapokedex" namespace
-    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
-
-    // Creates a new Block with the id "oharapokedex:example_block", combining the namespace and path
-    public static final DeferredBlock<Block> EXAMPLE_BLOCK = BLOCKS.registerSimpleBlock("example_block", BlockBehaviour.Properties.of().mapColor(MapColor.STONE));
-    // Creates a new BlockItem with the id "oharapokedex:example_block", combining the namespace and path
-    public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem("example_block", EXAMPLE_BLOCK);
-
-    // Creates a new food item with the id "oharapokedex:example_id", nutrition 1 and saturation 2
-    public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item", new Item.Properties().food(new FoodProperties.Builder()
-            .alwaysEdible().nutrition(1).saturationModifier(2f).build()));
-
-    // Creates a creative tab with the id "oharapokedex:example_tab" for the example item, that is placed after the combat tab
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example_tab", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.oharapokedex")) //The language key for the title of your CreativeModeTab
-            .withTabsBefore(CreativeModeTabs.COMBAT)
-            .icon(() -> EXAMPLE_ITEM.get().getDefaultInstance())
-            .displayItems((parameters, output) -> {
-                output.accept(EXAMPLE_ITEM.get());// Add the example item to the tab. For your own tabs, this method is preferred over the event
-            }).build());
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
@@ -72,12 +37,9 @@ public class OharaPokedex {
         // Register the commonSetup method for modloading
         modEventBus.addListener(this::commonSetup);
 
-        // Register the Deferred Register to the mod event bus so blocks get registered
-        BLOCKS.register(modEventBus);
-        // Register the Deferred Register to the mod event bus so items get registered
-        ITEMS.register(modEventBus);
-        // Register the Deferred Register to the mod event bus so tabs get registered
-        CREATIVE_MODE_TABS.register(modEventBus);
+        // Registra o Deferred Register para o event bus, registrando blocos e itens.
+        ModBlocks.register(modEventBus) ;
+        ModItems.register(modEventBus);
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (ExampleMod) to respond directly to events.
@@ -92,23 +54,31 @@ public class OharaPokedex {
 
         // Funções do mod.
         CobblemonEvents.POKEMON_CAPTURED.subscribe(Priority.NORMAL, (event) -> {
-            String playerName = event.getPlayer().getName().getString().toUpperCase();
+            String playerUuid = event.getPlayer().getUUID().toString();
             String pokemonName = event.getPokemon().getSpecies().getName();
             Integer pokemonLevel = event.getPokemon().getLevel();
             String pokebolaFull = event.getPokemon().getCaughtBall().item().toString();
             String pokebola = pokebolaFull.split(":")[1];
             String raridade = getRaridade(event);
 
-            LOGGER.info("O jogador {} capturou um {} {} level {}! com a pokebola {}", playerName, pokemonName, raridade, pokemonLevel, pokebola);
+            LOGGER.info("{} capturou um {} {} level {}! com a pokebola {}", playerUuid, pokemonName, raridade, pokemonLevel, pokebola);
+            com.google.gson.JsonArray jsonTipos = new com.google.gson.JsonArray();
+
+            for (var tipo : event.getPokemon().getForm().getTypes()) {
+                jsonTipos.add(tipo.getName());
+            }
+
             // Criar um payload
-            com.google.gson.JsonObject payload = new com.google.gson.JsonObject();
-            payload.addProperty("jogador", playerName);
-            payload.addProperty("pokemon", pokemonName);
-            payload.addProperty("level", pokemonLevel);
-            payload.addProperty("pokebola", pokebola);
-            payload.addProperty("raridade", raridade);
-            String jsonBody = payload.toString();
-            LOGGER.info("Body da requisição: {}", jsonBody);
+            com.google.gson.JsonObject payloadCaptura = new com.google.gson.JsonObject();
+
+            payloadCaptura.addProperty("jogador", playerUuid);
+            payloadCaptura.addProperty("pokemon", pokemonName);
+            payloadCaptura.addProperty("level", pokemonLevel);
+            payloadCaptura.addProperty("pokebola", pokebola);
+            payloadCaptura.addProperty("raridade", raridade);
+            payloadCaptura.add("tipo", jsonTipos);
+            String jsonBodyCaptura = payloadCaptura.toString();
+            LOGGER.info("Body da requisição: {}", jsonBodyCaptura);
         });
     }
 
@@ -150,7 +120,7 @@ public class OharaPokedex {
     // Add the example block item to the building blocks tab
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS) {
-            event.accept(EXAMPLE_BLOCK_ITEM);
+            return;
         }
     }
 

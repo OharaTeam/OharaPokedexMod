@@ -28,6 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
+    mavenCentral()
     maven {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
@@ -142,13 +143,22 @@ dependencies {
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.0"
 
     // Cobblemon dependency from Modrinth (Version 1.7.3 for NeoForge 1.21.1)
-    implementation "maven.modrinth:cobblemon:S1TrAn8c"
+    implementation "maven.modrinth:cobblemon:2oL01rSF"
 
     // Dependência necessária para o Cobblemon (Kotlin para NeoForge)
     implementation "maven.modrinth:kotlin-for-forge:uhJhCT7X"
 
     // Architectury API (geralmente exigido pelo Cobblemon)
     implementation "maven.modrinth:architectury-api:1IiqEQGl"
+
+    // RabbitMQ Java Client (empacotado no .jar final via Jar-in-Jar)
+    // Usamos 5.26.0 porque a partir da 5.27.0 o amqp-client puxa o Netty 4.2, que conflita com o Netty 4.1 do Minecraft 1.21.1
+    jarJar(implementation("com.rabbitmq:amqp-client:5.26.0")) {
+        version {
+            prefer "5.26.0"
+        }
+    }
+    additionalRuntimeClasspath "com.rabbitmq:amqp-client:5.26.0"
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
