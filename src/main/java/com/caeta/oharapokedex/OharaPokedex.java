@@ -3,7 +3,8 @@ package com.caeta.oharapokedex;
 import com.caeta.oharapokedex.block.ModBlocks;
 import com.caeta.oharapokedex.broker.RabbitMQService;
 import com.caeta.oharapokedex.item.ModItems;
-import com.caeta.oharapokedex.listeners.CobblemonListeners;
+import com.caeta.oharapokedex.listeners.CapturaListeners;
+import com.caeta.oharapokedex.listeners.BatalhaListeners;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -29,7 +30,8 @@ public class OharaPokedex {
         NeoForge.EVENT_BUS.register(this);
         modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
-        CobblemonListeners.register(rabbitMQService);
+        CapturaListeners.register(rabbitMQService);
+        BatalhaListeners.register(rabbitMQService);
     }
 
     @SubscribeEvent

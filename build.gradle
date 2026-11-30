@@ -143,7 +143,7 @@ dependencies {
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.0"
 
     // Cobblemon dependency from Modrinth (Version 1.7.3 for NeoForge 1.21.1)
-    implementation "maven.modrinth:cobblemon:2oL01rSF"
+    implementation "maven.modrinth:MdwFAVRL:xsVHrAsY"
 
     // Dependência necessária para o Cobblemon (Kotlin para NeoForge)
     implementation "maven.modrinth:kotlin-for-forge:uhJhCT7X"

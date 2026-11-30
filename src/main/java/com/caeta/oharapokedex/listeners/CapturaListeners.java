@@ -13,19 +13,19 @@ import com.google.gson.JsonObject;
 import java.util.function.Consumer;
 
 /**
- * Registra os ouvintes de eventos do Cobblemon e encaminha para o broker.
+ * Registra os ouvintes de eventos sobre captura do Cobblemon e encaminha para o
+ * broker.
  */
-public final class CobblemonListeners {
+public final class CapturaListeners {
     private static final String EVENT_POKEMON_CAPTURED = "pokemon.captured";
 
-    private CobblemonListeners() {
+    private CapturaListeners() {
     }
 
     public static void register(RabbitMQService rabbitMQService) {
         CobblemonEvents.POKEMON_CAPTURED.subscribe(
                 Priority.NORMAL,
-                (Consumer<PokemonCapturedEvent>) event -> onPokemonCaptured(event, rabbitMQService)
-        );
+                (Consumer<PokemonCapturedEvent>) event -> onPokemonCaptured(event, rabbitMQService));
     }
 
     private static void onPokemonCaptured(PokemonCapturedEvent event, RabbitMQService rabbitMQService) {
@@ -39,8 +39,7 @@ public final class CobblemonListeners {
 
         OharaPokedex.LOGGER.info(
                 "{} capturou um {} {} level {} com a pokebola {}!",
-                playerUuid, pokemonName, raridade, pokemonLevel, pokebola
-        );
+                playerUuid, pokemonName, raridade, pokemonLevel, pokebola);
 
         JsonArray jsonTipos = new JsonArray();
         for (var tipo : event.getPokemon().getForm().getTypes()) {
@@ -58,8 +57,7 @@ public final class CobblemonListeners {
                 EVENT_POKEMON_CAPTURED,
                 Config.SERVER_ID.get(),
                 playerUuid,
-                payload
-        );
+                payload);
 
         rabbitMQService.publish(EVENT_POKEMON_CAPTURED, envelope);
     }
@@ -81,7 +79,7 @@ public final class CobblemonListeners {
         }
 
         if (raridade.isEmpty()) {
-            return "selvagem";
+            return "Selvagem";
         }
         return raridade.toString().trim();
     }
