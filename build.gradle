@@ -142,7 +142,7 @@ dependencies {
     // Kotlin Standard Library (necessário para o compilador Java entender as funções do Kotlin)
     compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.0.0"
 
-    // Cobblemon dependency from Modrinth (Version 1.7.3 for NeoForge 1.21.1)
+    // Cobblemon dependency from Modrinth (Version 1.8.4 for NeoForge 1.21.1)
     implementation "maven.modrinth:MdwFAVRL:xsVHrAsY"
 
     // Dependência necessária para o Cobblemon (Kotlin para NeoForge)
