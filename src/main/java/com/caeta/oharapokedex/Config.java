@@ -48,6 +48,23 @@ public class Config {
 
     static {
         BUILDER.pop();
+        BUILDER.push("events");
+    }
+
+    public static final ModConfigSpec.BooleanValue NOTIFY_LEGENDARY_SPAWN = BUILDER
+            .comment("Publica evento no RabbitMQ quando um Pokemon lendario spawnar no mundo")
+            .define("notifyLegendarySpawn", true);
+
+    public static final ModConfigSpec.BooleanValue INCLUDE_MYTHICAL_SPAWNS = BUILDER
+            .comment("Inclui Pokemon miticos nos eventos de spawn lendario")
+            .define("includeMythicalInLegendarySpawn", true);
+
+    public static final ModConfigSpec.ConfigValue<String> LEGENDARY_SPAWN_ROUTING_KEY = BUILDER
+            .comment("Routing key usada no RabbitMQ para eventos de spawn lendario")
+            .define("legendarySpawnRoutingKey", "spawn.notify");
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();

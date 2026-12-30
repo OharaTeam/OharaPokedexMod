@@ -5,6 +5,7 @@ import com.caeta.oharapokedex.broker.RabbitMQService;
 import com.caeta.oharapokedex.item.ModItems;
 import com.caeta.oharapokedex.listeners.CapturaListeners;
 import com.caeta.oharapokedex.listeners.BatalhaListeners;
+import com.caeta.oharapokedex.listeners.CobblemonListeners;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,6 +33,7 @@ public class OharaPokedex {
 
         CapturaListeners.register(rabbitMQService);
         BatalhaListeners.register(rabbitMQService);
+        CobblemonListeners.register(rabbitMQService);
     }
 
     @SubscribeEvent

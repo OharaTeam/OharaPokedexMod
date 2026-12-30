@@ -19,7 +19,6 @@ public record EventEnvelope(
         Objects.requireNonNull(eventType, "eventType não deve estar vazio");
         Objects.requireNonNull(timestamp, "timestamp não deve estar vazio");
         Objects.requireNonNull(serverId, "serverId não deve estar vazio");
-        Objects.requireNonNull(playerUuid, "playerUuid não deve estar vazio");
         Objects.requireNonNull(payload, "payload não deve estar vazio");
     }
 
