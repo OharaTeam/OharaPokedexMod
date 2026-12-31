@@ -7,11 +7,9 @@ import com.caeta.oharapokedex.broker.RabbitMQService;
 import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.events.entity.SpawnEvent;
-import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
 import com.cobblemon.mod.common.api.spawning.position.SpawnablePosition;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -34,11 +32,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Registra os ouvintes de eventos do Cobblemon/NeoForge e encaminha para o broker.
+ * Registra os ouvintes de eventos de spawn do Cobblemon/NeoForge e encaminha para o broker.
  */
-public final class CobblemonListeners {
-    private static final String EVENT_POKEMON_CAPTURED = "pokemon.captured";
-    private static final String EVENT_LEGENDARY_SPAWNED = "pokemon.legendary_spawned";
+public final class PokemonSpawnListeners {
+    private static final String EVENT_LEGENDARY_SPAWNED = "spawn.notify";
     private static final String NBT_LEGENDARY_NOTIFIED = "ohara_legendary_notified";
     private static final double NEARBY_PLAYER_SEARCH_RADIUS = 128.0;
     private static final long PENDING_CONTEXT_TTL_MS = 30_000L;
@@ -57,55 +54,19 @@ public final class CobblemonListeners {
     private record PendingSpawnContext(String playerUuid, String playerName, ResourceLocation biomeId, long createdAtMs) {
     }
 
-    private CobblemonListeners() {
+    private PokemonSpawnListeners() {
     }
 
     public static void register(RabbitMQService rabbitMQService) {
-        CobblemonEvents.POKEMON_CAPTURED.subscribe(
-                Priority.NORMAL,
-                (Consumer<PokemonCapturedEvent>) event -> onPokemonCaptured(event, rabbitMQService)
-        );
         CobblemonEvents.POKEMON_ENTITY_SPAWN.subscribe(
                 Priority.LOWEST,
-                (Consumer<SpawnEvent<PokemonEntity>>) CobblemonListeners::onCobblemonSpawnerSpawn
+                (Consumer<SpawnEvent<PokemonEntity>>) PokemonSpawnListeners::onCobblemonSpawnerSpawn
         );
         NeoForge.EVENT_BUS.addListener(
                 EventPriority.LOWEST,
                 EntityJoinLevelEvent.class,
                 event -> onEntityJoinLevel(event, rabbitMQService)
         );
-    }
-
-    private static void onPokemonCaptured(PokemonCapturedEvent event, RabbitMQService rabbitMQService) {
-        Pokemon pokemon = event.getPokemon();
-        String playerUuid = event.getPlayer().getUUID().toString();
-        String pokemonName = pokemon.getSpecies().getName();
-        int pokemonLevel = pokemon.getLevel();
-        String pokebolaFull = pokemon.getCaughtBall().item().toString();
-        int colonIndex = pokebolaFull.indexOf(':');
-        String pokebola = colonIndex >= 0 ? pokebolaFull.substring(colonIndex + 1) : pokebolaFull;
-        String raridade = getRaridade(pokemon);
-
-        OharaPokedex.LOGGER.info(
-                "{} capturou um {} {} level {} com a pokebola {}!",
-                playerUuid, pokemonName, raridade, pokemonLevel, pokebola
-        );
-
-        JsonObject payload = new JsonObject();
-        payload.addProperty("pokemon", pokemonName);
-        payload.addProperty("level", pokemonLevel);
-        payload.addProperty("pokebola", pokebola);
-        payload.addProperty("raridade", raridade);
-        payload.add("tipo", extractTypes(pokemon));
-
-        EventEnvelope envelope = EventEnvelope.of(
-                EVENT_POKEMON_CAPTURED,
-                Config.SERVER_ID.get(),
-                playerUuid,
-                payload
-        );
-
-        rabbitMQService.publish(EVENT_POKEMON_CAPTURED, envelope);
     }
 
     /**
@@ -182,7 +143,7 @@ public final class CobblemonListeners {
         }
 
         String displayName = pokemon.getSpecies().getTranslatedName().getString();
-        String raridade = getRaridade(pokemon);
+        String raridade = PokemonEventUtils.getRaridade(pokemon);
         String dimensionName = formatDimensionName(dimensionId);
         String biomeName = formatResourceName(biomeId.getPath());
         String coordinates = String.format("X: %d, Y: %d, Z: %d", pos.getX(), pos.getY(), pos.getZ());
@@ -212,7 +173,7 @@ public final class CobblemonListeners {
         payload.addProperty("legendary", pokemon.isLegendary());
         payload.addProperty("mythical", pokemon.isMythical());
         payload.addProperty("rarity", raridade);
-        payload.add("types", extractTypes(pokemon));
+        payload.add("types", PokemonEventUtils.extractTypes(pokemon));
         payload.add("location", location);
         if (nearbyPlayerName != null) {
             payload.addProperty("nearbyPlayer", nearbyPlayerName);
@@ -258,36 +219,6 @@ public final class CobblemonListeners {
     private static void cleanupExpiredContexts() {
         long now = System.currentTimeMillis();
         PENDING_SPAWN_CONTEXT.entrySet().removeIf(entry -> now - entry.getValue().createdAtMs() > PENDING_CONTEXT_TTL_MS);
-    }
-
-    private static JsonArray extractTypes(Pokemon pokemon) {
-        JsonArray jsonTypes = new JsonArray();
-        for (var tipo : pokemon.getForm().getTypes()) {
-            jsonTypes.add(tipo.getName());
-        }
-        return jsonTypes;
-    }
-
-    private static String getRaridade(Pokemon pokemon) {
-        boolean isShiny = pokemon.getShiny();
-        boolean isLegendary = pokemon.isLegendary();
-        boolean isMythical = pokemon.isMythical();
-        StringBuilder raridade = new StringBuilder();
-
-        if (isShiny) {
-            raridade.append("Shiny ");
-        }
-        if (isLegendary) {
-            raridade.append("Lendário ");
-        }
-        if (isMythical) {
-            raridade.append("Mítico ");
-        }
-
-        if (raridade.isEmpty()) {
-            return "selvagem";
-        }
-        return raridade.toString().trim();
     }
 
     private static String formatDimensionName(ResourceLocation dimensionId) {
